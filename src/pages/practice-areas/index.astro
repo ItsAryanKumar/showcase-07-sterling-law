@@ -1,0 +1,108 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/ui/PageHero.astro';
+import PracticeCard from '../../components/ui/PracticeCard.astro';
+import SectionHeading from '../../components/ui/SectionHeading.astro';
+import CTABanner from '../../components/sections/CTABanner.astro';
+import heroImg from '../../assets/images/pages/practice-hero.jpg';
+
+// Archive: automatically lists every non-draft MDX file in src/content/practice-areas/
+const practiceAreas = (await getCollection('practiceAreas', ({ data }) => !data.draft)).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+
+const description =
+  'Explore the legal services offered by Sterling Law: family law, corporate & commercial, property & conveyancing, employment, wills & probate and dispute resolution.';
+
+const itemList = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  itemListElement: practiceAreas.map((p, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: p.data.serviceName,
+    url: new URL(`/practice-areas/${p.id}/`, Astro.site).href,
+  })),
+};
+---
+
+<BaseLayout title="Practice Areas" description={description} image={heroImg} schema={[itemList]}>
+  <PageHero
+    title="Practice Areas"
+    eyebrow="What We Do"
+    subtitle="Focused expertise across six core practices — so every client is represented by solicitors who handle matters like theirs every day."
+    image={heroImg}
+    imageAlt="A historic courtroom with wooden benches and chandeliers"
+    breadcrumbs={[{ label: 'Practice Areas' }]}
+  />
+
+  <section class="section">
+    <div class="container-page">
+      <SectionHeading
+        align="center"
+        eyebrow="Our Expertise"
+        title="How we can help you"
+        text="Select a practice area to learn more about our services, our process and the attorneys who lead each team."
+      />
+      <div class="mt-10 flex flex-wrap justify-center gap-2" role="group" aria-label="Filter practice areas">
+        <button type="button" data-filter-btn="all" aria-pressed="true" class="rounded-full border border-gray-300 px-4 py-2 text-sm font-medium transition hover:border-primary">All areas</button>
+        <button type="button" data-filter-btn="family" aria-pressed="false" class="rounded-full border border-gray-300 px-4 py-2 text-sm font-medium transition hover:border-primary">Family</button>
+        <button type="button" data-filter-btn="business" aria-pressed="false" class="rounded-full border border-gray-300 px-4 py-2 text-sm font-medium transition hover:border-primary">Business</button>
+        <button type="button" data-filter-btn="property" aria-pressed="false" class="rounded-full border border-gray-300 px-4 py-2 text-sm font-medium transition hover:border-primary">Property</button>
+        <button type="button" data-filter-btn="disputes" aria-pressed="false" class="rounded-full border border-gray-300 px-4 py-2 text-sm font-medium transition hover:border-primary">Disputes</button>
+      </div>
+      <p id="filter-count" class="mt-4 text-center text-sm text-muted-foreground"></p>
+      <p id="filter-empty" class="hidden py-8 text-center text-muted-foreground">No practice areas match — try another filter.</p>
+      <div class="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        {
+          practiceAreas.map((entry) => {
+            const cat =
+              entry.id === 'family-law' || entry.id === 'wills-probate'
+                ? 'family'
+                : entry.id === 'corporate-commercial' || entry.id === 'employment-law'
+                  ? 'business'
+                  : entry.id === 'property-conveyancing'
+                    ? 'property'
+                    : 'disputes';
+            return (
+              <div data-filter-card data-cat={cat}>
+                <PracticeCard entry={entry} headingLevel="h2" />
+              </div>
+            );
+          })
+        }
+      </div>
+      <script>
+        (function () {
+          var buttons = document.querySelectorAll('[data-filter-btn]');
+          var cards = document.querySelectorAll('[data-filter-card]');
+          var count = document.getElementById('filter-count');
+          var empty = document.getElementById('filter-empty');
+          function apply(filter) {
+            var shown = 0;
+            cards.forEach(function (card) {
+              var show = filter === 'all' || card.getAttribute('data-cat') === filter;
+              (card as HTMLElement).style.display = show ? '' : 'none';
+              if (show) shown += 1;
+            });
+            if (count) count.textContent = shown + (shown === 1 ? ' practice area' : ' practice areas');
+            if (empty) empty.classList.toggle('hidden', shown > 0);
+            buttons.forEach(function (b) {
+              var active = b.getAttribute('data-filter-btn') === filter;
+              b.classList.toggle('bg-primary', active);
+              b.classList.toggle('text-primary-foreground', active);
+              b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+          }
+          buttons.forEach(function (b) {
+            b.addEventListener('click', function () { apply(b.getAttribute('data-filter-btn') || 'all'); });
+          });
+          apply('all');
+        })();
+      </script>
+    </div>
+  </section>
+
+  <CTABanner />
+</BaseLayout>
